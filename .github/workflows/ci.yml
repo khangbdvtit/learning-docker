@@ -114,17 +114,17 @@ jobs:
         run: |
           curl -f -s -S \
             --retry 10 --retry-delay 3 --retry-connrefused \
-            http://localhost:8080/actuator/khong-ton-tai
+            http://localhost:8080/actuator/health
 
       - name: Tạo một note qua API
         run: |
           curl --fail --silent --show-error -X POST http://localhost:8080/api/notes \
             -H "Content-Type: application/json" \
-            -d '{"content":"hello ci"}'
+            -d '{"content":"Hello ci 2"}'
 
       - name: Đọc note qua nginx (web -> api -> db)
         run: |
-          curl --fail --silent --show-error http://localhost:4200/api/notes | tee /dev/stderr | grep "hello ci"
+          curl --fail --silent --show-error http://localhost:4200/api/notes | tee /dev/stderr | grep -i "hello ci"
 
       - name: Xem log khi lỗi
         if: failure()
