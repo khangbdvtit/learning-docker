@@ -1,59 +1,88 @@
-# LearningDocker
+# Dự án 2: Docker Compose — Angular + Spring Boot + PostgreSQL
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.19.
+## Cấu trúc (đặt vào thư mục gốc project Angular `learning-docker`)
+    learning-docker/
+    ├── backend/                 <- THƯ MỤC MỚI (Spring Boot)
+    │   ├── Dockerfile
+    │   ├── .dockerignore
+    │   ├── pom.xml
+    │   └── src/...
+    ├── docker-compose.yml       <- MỚI
+    ├── .env.example             <- MỚI (copy thành .env)
+    ├── nginx.conf               <- THAY file cũ (thêm proxy /api)
+    ├── Dockerfile               <- giữ nguyên từ Dự án 1
+    └── src/ ... (Angular)
 
-## Development server
+## Chạy
+    copy .env.example .env        (Windows)   |  cp .env.example .env (Mac/Linux)
+    docker compose up -d --build
+    docker compose ps             # db và api phải healthy
+    docker compose logs -f api
 
-To start a local development server, run:
+## Kiểm tra
+    curl http://localhost:8080/actuator/health
+    curl -X POST http://localhost:8080/api/notes -H "Content-Type: application/json" -d "{\"content\":\"hello docker\"}"
+    curl http://localhost:8080/api/notes
+    curl http://localhost:4200/api/notes     # đi qua nginx -> api (chứng minh proxy hoạt động)
 
-```bash
-ng serve
-```
+## Kiểm tra dữ liệu có được giữ lại không
+    docker compose down            # xóa container, GIỮ volume
+    docker compose up -d
+    curl http://localhost:8080/api/notes     # note cũ vẫn còn
+    docker compose down -v         # xóa cả volume -> mất dữ liệu
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Checklist hoàn thành
+- [ ] `docker compose ps` hiện db và api ở trạng thái healthy
+- [ ] POST rồi GET /api/notes trả về dữ liệu vừa tạo
+- [ ] `curl localhost:4200/api/notes` hoạt động (qua nginx)
+- [ ] `down` rồi `up` lại: dữ liệu vẫn còn; `down -v`: dữ liệu mất
+- [ ] File `.env` KHÔNG được commit (thêm vào .gitignore)
 
-## Code scaffolding
+## Thử thách
+1. Tắt db (`docker compose stop db`), xem log của api báo gì? Bật lại thì sao?
+2. Bỏ `condition: service_healthy`, chạy `up` từ trạng thái sạch. Quan sát api có lỗi kết nối db không.
+3. Mở cổng 5432 và kết nối DBeaver/pgAdmin để xem bảng `note`.
+4. Đổi `POSTGRES_PASSWORD` trong `.env` mà không xóa volume. Điều gì xảy ra? Vì sao?
+5. Dùng `docker compose exec db psql -U app -d appdb` rồi chạy `SELECT * FROM note;`
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+-----------------------------------------------------------------------------------------------------------
 
-```bash
-ng generate component component-name
-```
+# Dự án 3: CI với GitHub Actions
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Cài đặt
+1. Copy thư mục `.github/` vào thư mục gốc project (cùng cấp `package.json`).
+2. Đảm bảo `.env` nằm trong `.gitignore` (KHÔNG đẩy mật khẩu lên GitHub).
+3. Tạo repo mới trên github.com (để trống, không thêm README).
+4. Đẩy code lên:
 
-```bash
-ng generate --help
-```
+       git add .
+       git commit -m "Add CI workflow"
+       git branch -M main
+       git remote add origin https://github.com/<user>/learning-docker.git
+       git push -u origin main
 
-## Building
+   (Nếu branch của bạn là `master` và muốn giữ nguyên, bỏ lệnh `git branch -M main`
+   và push `master`; workflow đã nghe cả `main` lẫn `master`.)
+5. Mở tab **Actions** của repo để xem pipeline chạy.
 
-To build the project run:
+## Pipeline làm gì
+    push / pull_request
+        ├── frontend  : npm ci -> test -> build Angular
+        ├── backend   : mvn verify (Java 21)
+        └── compose-config : validate docker-compose.yml
+              (frontend + backend pass)
+                    └── docker (matrix web, api): build image, có cache
 
-```bash
-ng build
-```
+## Checklist hoàn thành
+- [ ] Lần chạy đầu tiên xong, có dấu tick xanh ở tab Actions
+- [ ] Lần chạy thứ hai nhanh hơn (cache npm, Maven, Docker layer)
+- [ ] Cố tình làm hỏng 1 test -> pipeline đỏ, job `docker` KHÔNG chạy
+- [ ] Mở Pull Request: CI tự chạy và hiện trạng thái ngay trong PR
+- [ ] Thêm badge CI vào README của repo
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Thử thách
+1. Làm hỏng test Angular (vd sửa expect trong app.spec.ts), push và đọc log lỗi.
+2. So sánh thời gian lần chạy 1 và lần chạy 2 của job `docker` (cache gha).
+3. Thêm matrix `node-version: [22, 24]` cho job `frontend`.
+4. Bật branch protection: không merge vào main nếu CI chưa xanh.
+5. Thêm bước `docker compose up -d` + `curl` health check để test end-to-end.
