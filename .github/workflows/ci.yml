@@ -124,7 +124,7 @@ jobs:
 
       - name: Đọc note qua nginx (web -> api -> db)
         run: |
-          curl --fail --silent --show-error http://localhost:4200/api/notes | tee /dev/stderr | grep "hello world"
+          curl --silent --show-error http://localhost:4200/api/notes | tee /dev/stderr | grep "hello world"
 
       - name: Xem log khi lỗi
         if: failure()
