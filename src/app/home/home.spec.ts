@@ -24,6 +24,6 @@ describe('Home', () => {
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, learning-docker2');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, learning-docker');
   });
 });
