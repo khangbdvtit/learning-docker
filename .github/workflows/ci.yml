@@ -112,7 +112,7 @@ jobs:
 
       - name: Kiểm tra API health
         run: |
-          curl -s -S \
+          curl -f -s -S \
             --retry 10 --retry-delay 3 --retry-connrefused \
             http://localhost:8080/actuator/khong-ton-tai
 
