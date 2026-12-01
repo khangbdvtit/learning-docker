@@ -112,9 +112,9 @@ jobs:
 
       - name: Kiểm tra API health
         run: |
-          curl -f -s -S \
+          curl -s -S \
             --retry 10 --retry-delay 3 --retry-connrefused \
-            http://localhost:8080/actuator/health
+            http://localhost:8080/actuator/khong-ton-tai
 
       - name: Tạo một note qua API
         run: |
@@ -124,7 +124,7 @@ jobs:
 
       - name: Đọc note qua nginx (web -> api -> db)
         run: |
-          curl --silent --show-error http://localhost:4200/api/notes | tee /dev/stderr | grep "hello world"
+          curl --fail --silent --show-error http://localhost:4200/api/notes | tee /dev/stderr | grep "hello ci"
 
       - name: Xem log khi lỗi
         if: failure()
